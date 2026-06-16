@@ -113,8 +113,8 @@ const operationLogs = [
 
 <template>
   <page-container>
-    <div class="space-y-5 p-5">
-      <section class="rounded-3xl border border-border bg-container px-6 py-6 shadow-card">
+    <div class="space-y-4 px-4">
+      <a-card variant="borderless" class="rounded-3xl shadow-card">
         <div class="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.8fr)]">
           <div class="space-y-3">
             <div class="text-sm text-text-secondary">Console</div>
@@ -134,13 +134,14 @@ const operationLogs = [
             </div>
           </div>
         </div>
-      </section>
+      </a-card>
 
       <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div
+        <a-card
           v-for="item in serverStates"
           :key="item.label"
-          class="rounded-3xl border bg-container px-5 py-5 shadow-card"
+          variant="borderless"
+          class="rounded-3xl shadow-card"
           :class="item.accent"
         >
           <div class="text-sm text-text-secondary">{{ item.label }}</div>
@@ -148,16 +149,17 @@ const operationLogs = [
             <div class="text-3xl font-semibold text-text">{{ item.value }}</div>
             <a-tag :color="item.color">{{ item.state }}</a-tag>
           </div>
-        </div>
+        </a-card>
       </section>
 
       <section class="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="项目进度">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="项目进度">
           <div class="space-y-4">
-            <div
+            <a-card
               v-for="item in projectProgress"
               :key="item.title"
-              class="rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
               <div class="flex items-center justify-between gap-3">
                 <div>
@@ -173,11 +175,11 @@ const operationLogs = [
                   :style="{ width: `${item.percent}%` }"
                 />
               </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
 
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="快捷入口">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="快捷入口">
           <div class="grid gap-3">
             <RouterLink
               v-for="item in quickEntries"
@@ -193,37 +195,41 @@ const operationLogs = [
       </section>
 
       <section class="grid gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="销售排行">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="销售排行">
           <div class="space-y-3">
-            <div
+            <a-card
               v-for="(item, index) in salesRanking"
               :key="item.name"
-              class="flex items-center justify-between rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
-              <div class="flex items-center gap-3">
-                <div
-                  class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
-                >
-                  {{ index + 1 }}
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div
+                    class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                  >
+                    {{ index + 1 }}
+                  </div>
+                  <div>
+                    <div class="font-medium text-text">{{ item.name }}</div>
+                    <div class="mt-1 text-xs text-text-tertiary">销售占比 {{ item.ratio }}</div>
+                  </div>
                 </div>
-                <div>
-                  <div class="font-medium text-text">{{ item.name }}</div>
-                  <div class="mt-1 text-xs text-text-tertiary">销售占比 {{ item.ratio }}</div>
+                <div class="text-right">
+                  <div class="font-semibold text-text">{{ item.amount }}</div>
                 </div>
               </div>
-              <div class="text-right">
-                <div class="font-semibold text-text">{{ item.amount }}</div>
-              </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
 
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="最近操作">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="最近操作">
           <div class="space-y-3">
-            <div
+            <a-card
               v-for="item in operationLogs"
               :key="item.title"
-              class="rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
               <div class="flex items-start justify-between gap-3">
                 <div>
@@ -232,7 +238,7 @@ const operationLogs = [
                 </div>
                 <div class="whitespace-nowrap text-xs text-text-tertiary">{{ item.time }}</div>
               </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
       </section>

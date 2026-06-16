@@ -154,8 +154,8 @@ const weeklyFocus = [
 
 <template>
   <page-container>
-    <div class="space-y-5 p-5">
-      <section class="rounded-3xl border border-border bg-container px-6 py-6 shadow-card">
+    <div class="space-y-4 px-4">
+      <a-card variant="borderless" class="rounded-3xl shadow-card">
         <div class="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.85fr)]">
           <div class="space-y-5">
             <div class="flex items-center gap-3">
@@ -189,7 +189,7 @@ const weeklyFocus = [
             </div>
           </div>
 
-          <div class="rounded-3xl border border-border-sec bg-base px-5 py-5">
+          <a-card variant="borderless" class="rounded-3xl bg-base">
             <div class="flex items-center justify-between">
               <div>
                 <div class="text-sm font-medium text-text">今日摘要</div>
@@ -213,15 +213,16 @@ const weeklyFocus = [
                 </div>
               </div>
             </div>
-          </div>
+          </a-card>
         </div>
-      </section>
+      </a-card>
 
       <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <div
+        <a-card
           v-for="item in overviewStats"
           :key="item.key"
-          class="rounded-3xl border bg-container px-5 py-5 shadow-card"
+          variant="borderless"
+          class="rounded-3xl shadow-card"
           :class="item.accent"
         >
           <div class="text-sm text-text-secondary">{{ item.label }}</div>
@@ -231,11 +232,11 @@ const weeklyFocus = [
               {{ item.trend }}
             </div>
           </div>
-        </div>
+        </a-card>
       </section>
 
       <section class="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-        <a-card :bordered="false" class="rounded-3xl shadow-card">
+        <a-card variant="borderless" class="rounded-3xl shadow-card">
           <template #title>
             <div class="flex items-center justify-between">
               <span>经营摘要</span>
@@ -244,7 +245,7 @@ const weeklyFocus = [
           </template>
 
           <div class="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <div class="rounded-3xl border border-border-sec bg-base px-5 py-5">
+            <a-card variant="borderless" class="rounded-3xl bg-base">
               <div class="text-sm text-text-secondary">累计回款</div>
               <div class="mt-2 text-3xl font-semibold text-text">¥ 1,287,000</div>
               <div class="mt-3 text-sm leading-6 text-text-secondary">
@@ -254,13 +255,14 @@ const weeklyFocus = [
                 <div class="text-xs text-text-tertiary">预计本周完成进度</div>
                 <div class="mt-2 text-xl font-semibold text-text">86%</div>
               </div>
-            </div>
+            </a-card>
 
             <div class="space-y-4">
-              <div
+              <a-card
                 v-for="item in businessMetrics"
                 :key="item.label"
-                class="rounded-3xl border border-border-sec bg-base px-5 py-5"
+                variant="borderless"
+                class="rounded-3xl bg-base"
               >
                 <div class="flex items-center justify-between gap-3">
                   <div>
@@ -276,17 +278,18 @@ const weeklyFocus = [
                     :style="{ width: item.width }"
                   />
                 </div>
-              </div>
+              </a-card>
             </div>
           </div>
         </a-card>
 
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="待办事项">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="待办事项">
           <div class="space-y-3">
-            <div
+            <a-card
               v-for="item in todoItems"
               :key="item.title"
-              class="rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
               <div class="flex items-start justify-between gap-3">
                 <div>
@@ -295,18 +298,19 @@ const weeklyFocus = [
                 </div>
                 <a-tag :color="item.color">{{ item.tag }}</a-tag>
               </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
       </section>
 
       <section class="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="最新动态">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="最新动态">
           <div class="space-y-3">
-            <div
+            <a-card
               v-for="item in activityItems"
               :key="item.title"
-              class="rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
               <div class="flex items-start gap-3">
                 <div class="mt-2 h-2 w-2 rounded-full bg-primary" />
@@ -318,16 +322,17 @@ const weeklyFocus = [
                   <div class="mt-1 text-sm leading-6 text-text-secondary">{{ item.detail }}</div>
                 </div>
               </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
 
-        <a-card :bordered="false" class="rounded-3xl shadow-card" title="本周重点">
+        <a-card variant="borderless" class="rounded-3xl shadow-card" title="本周重点">
           <div class="space-y-3">
-            <div
+            <a-card
               v-for="item in weeklyFocus"
               :key="item.title"
-              class="rounded-3xl border border-border-sec bg-base px-4 py-4"
+              variant="borderless"
+              class="rounded-3xl bg-base"
             >
               <div class="flex items-center justify-between gap-3">
                 <div>
@@ -336,7 +341,7 @@ const weeklyFocus = [
                 </div>
                 <a-tag color="default">跟进中</a-tag>
               </div>
-            </div>
+            </a-card>
           </div>
         </a-card>
       </section>

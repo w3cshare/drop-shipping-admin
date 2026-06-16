@@ -97,7 +97,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
 
       <a-row :gutter="[16, 16]">
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">今日订单</span>
               <ShoppingCartOutlined class="text-lg text-blue-500" />
@@ -109,7 +109,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
           </a-card>
         </a-col>
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">待审核</span>
               <ClockCircleOutlined class="text-lg text-amber-500" />
@@ -121,7 +121,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
           </a-card>
         </a-col>
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">待发货</span>
               <RocketOutlined class="text-lg text-cyan-500" />
@@ -133,7 +133,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
           </a-card>
         </a-col>
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">今日发货</span>
               <InboxOutlined class="text-lg text-green-500" />
@@ -147,7 +147,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
           </a-card>
         </a-col>
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">准时率</span>
               <RiseOutlined class="text-lg text-purple-500" />
@@ -161,7 +161,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
           </a-card>
         </a-col>
         <a-col :span="24" :sm="12" :md="8" :lg="6" :xl="4">
-          <a-card :bordered="false" class="h-full">
+          <a-card variant="borderless" class="h-full">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm text-text-secondary">今日完成</span>
               <CheckCircleOutlined class="text-lg text-emerald-500" />
@@ -179,7 +179,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
         <a-col :span="24" :lg="16">
           <a-card
             title="近 7 日订单趋势"
-            :bordered="false"
+            variant="borderless"
             class="bg-container border border-border rounded-lg h-full"
           >
             <div class="flex items-end justify-around h-48 gap-3 px-4">
@@ -208,7 +208,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
         <a-col :span="24" :lg="8">
           <a-card
             title="状态分布"
-            :bordered="false"
+            variant="borderless"
             class="bg-container border border-border rounded-lg h-full"
           >
             <div class="space-y-3 px-2">
@@ -245,7 +245,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
         <a-col :span="24" :lg="14">
           <a-card
             title="仓库状态"
-            :bordered="false"
+            variant="borderless"
             class="bg-container border border-border rounded-lg h-full"
           >
             <a-spin
@@ -304,7 +304,7 @@ const maxTrend = computed(() => Math.max(...(stats.value?.weeklyOrdersTrend ?? [
         <a-col :span="24" :lg="10">
           <a-card
             title="最近动态"
-            :bordered="false"
+            variant="borderless"
             class="bg-container border border-border rounded-lg h-full"
           >
             <a-spin
