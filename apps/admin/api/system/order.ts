@@ -58,9 +58,26 @@ export function getWarehouseStatusMethod() {
   >('/admin/fulfillment/warehouse-status')
 }
 
-export function getShopifyRemoteOrdersMethod(shop: string) {
+export interface ShopifyOrdersQuery {
+  shop: string
+  orderNo?: string
+  customer?: string
+  product?: string
+  status?: string
+  startDate?: string
+  endDate?: string
+}
+
+export function getShopifyRemoteOrdersMethod(params: ShopifyOrdersQuery) {
+  const queryParts: string[] = [`shop=${encodeURIComponent(params.shop)}`]
+  if (params.orderNo) queryParts.push(`orderNo=${encodeURIComponent(params.orderNo)}`)
+  if (params.customer) queryParts.push(`customer=${encodeURIComponent(params.customer)}`)
+  if (params.product) queryParts.push(`product=${encodeURIComponent(params.product)}`)
+  if (params.status) queryParts.push(`status=${encodeURIComponent(params.status)}`)
+  if (params.startDate) queryParts.push(`startDate=${encodeURIComponent(params.startDate)}`)
+  if (params.endDate) queryParts.push(`endDate=${encodeURIComponent(params.endDate)}`)
   return http.Get<R<ShopifyRemoteOrdersResponse>>(
-    `/admin/orders?shop=${encodeURIComponent(shop)}`,
+    `/admin/orders?${queryParts.join('&')}`,
     { mock: false },
   )
 }

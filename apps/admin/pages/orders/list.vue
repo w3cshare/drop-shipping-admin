@@ -4,7 +4,7 @@ import type { TableProps } from 'antdv-next'
 import { useRequest } from 'alova/client'
 import SearchFormGrid from '@/components/search-form-grid/index.vue'
 import SearchFormGridItem from '@/components/search-form-grid/item.vue'
-import { getShopifyRemoteOrdersMethod } from '@apps/admin/api/system/order'
+import { getShopifyRemoteOrdersMethod, type ShopifyOrdersQuery } from '@apps/admin/api/system/order'
 import { type ShopifyRemoteOrder, type ShopifyRemoteOrdersResponse } from '@apps/admin/types/order'
 
 defineOptions({ name: 'AdminOrdersListPage' })
@@ -16,21 +16,6 @@ definePage({
 })
 
 const SHOPIFY_REMOTE_SHOP = 'awei6-15.myshopify.com'
-const {
-  loading: remoteLoading,
-  data: remoteData,
-  send: fetchRemote,
-} = useRequest((shop: string) => getShopifyRemoteOrdersMethod(shop), {
-  immediate: false,
-})
-
-if (SHOPIFY_REMOTE_SHOP) {
-  fetchRemote(SHOPIFY_REMOTE_SHOP)
-}
-
-const remoteOrders = computed<ShopifyRemoteOrder[]>(
-  () => (remoteData.value as ShopifyRemoteOrdersResponse | undefined)?.data ?? [],
-)
 
 // 搜索表单
 const searchForm = reactive({
@@ -48,8 +33,34 @@ const statusOptions = [
   { label: '部分付款', value: 'partially_paid' },
 ]
 
+// 构建查询参数
+const buildQueryParams = (): ShopifyOrdersQuery => {
+  const params: ShopifyOrdersQuery = { shop: SHOPIFY_REMOTE_SHOP }
+  if (searchForm.orderNo) params.orderNo = searchForm.orderNo
+  if (searchForm.customer) params.customer = searchForm.customer
+  if (searchForm.product) params.product = searchForm.product
+  if (searchForm.status) params.status = searchForm.status
+  if (searchForm.dateRange && searchForm.dateRange[0] && searchForm.dateRange[1]) {
+    params.startDate = searchForm.dateRange[0]
+    params.endDate = searchForm.dateRange[1]
+  }
+  return params
+}
+
+const {
+  loading: remoteLoading,
+  data: remoteData,
+  send: fetchRemote,
+} = useRequest(() => getShopifyRemoteOrdersMethod(buildQueryParams()), {
+  immediate: true,
+})
+
+const remoteOrders = computed<ShopifyRemoteOrder[]>(
+  () => (remoteData.value as ShopifyRemoteOrdersResponse | undefined)?.data ?? [],
+)
+
 const handleSearch = () => {
-  // 前端过滤，无需重新请求
+  fetchRemote()
 }
 
 const handleReset = () => {
@@ -58,10 +69,11 @@ const handleReset = () => {
   searchForm.product = ''
   searchForm.status = ''
   searchForm.dateRange = null
+  fetchRemote()
 }
 
 const handleRefresh = () => {
-  fetchRemote(SHOPIFY_REMOTE_SHOP)
+  fetchRemote()
 }
 
 function formatDate(dateStr?: string) {
@@ -71,49 +83,9 @@ function formatDate(dateStr?: string) {
 }
 
 const orderRows = computed<any[]>(() => {
-  const rows = remoteOrders.value.map(order => {
+  return remoteOrders.value.map(order => {
     console.log("🚀 ~ order:", order)
     return order
-  })
-
-  // 前端过滤
-  return rows.filter(order => {
-    // 订单号过滤
-    if (searchForm.orderNo && !order.name?.toLowerCase().includes(searchForm.orderNo.toLowerCase())) {
-      return false
-    }
-    // 客户过滤
-    if (searchForm.customer) {
-      const customerName = order.customer?.first_name
-        ? `${order.customer.first_name} ${order.customer.last_name || ''}`
-        : ''
-      const email = order.email || ''
-      if (!customerName.toLowerCase().includes(searchForm.customer.toLowerCase()) &&
-          !email.toLowerCase().includes(searchForm.customer.toLowerCase())) {
-        return false
-      }
-    }
-    // 商品过滤
-    if (searchForm.product) {
-      const products = (order.line_items || []).map(i => i.title || i.name || '').join(' ')
-      if (!products.toLowerCase().includes(searchForm.product.toLowerCase())) {
-        return false
-      }
-    }
-    // 状态过滤
-    if (searchForm.status && order.financial_status !== searchForm.status) {
-      return false
-    }
-    // 时间范围过滤
-    if (searchForm.dateRange && searchForm.dateRange[0] && searchForm.dateRange[1]) {
-      const createdAt = new Date(order.created_at ?? '').getTime()
-      const start = new Date(searchForm.dateRange[0]).getTime()
-      const end = new Date(searchForm.dateRange[1]).getTime()
-      if (createdAt < start || createdAt > end) {
-        return false
-      }
-    }
-    return true
   })
 })
 
@@ -126,8 +98,8 @@ const columns: TableProps['columns'] = [
   { title: '邮箱', dataIndex: 'email', key: 'email', width: 160, ellipsis: true },
   { title: '电话', key: 'phone', width: 130 },
   { title: '收货地址', key: 'address', width: 200, ellipsis: true },
-  // ========== 3. 商品明细（复杂循环，建议用插槽，这里用 h 演示） ==========
-  { title: '商品明细', key: 'items', width: 260 },
+  // ========== 3. 商品明细 ==========
+  { title: '商品数', key: 'item_count', width: 80 },
   { title: '总数量', key: 'total_qty', width: 80 },
   { title: '总重量 (kg)', dataIndex: 'total_weight', key: 'total_weight', width: 110 },
   // ========== 4. 财务 ==========
@@ -151,6 +123,15 @@ const sourceMap = { web: '线上店铺', shopify_draft_order: '后台草稿', po
 const statusColorMap = { paid: 'green', pending: 'orange', refunded: 'red' };
 const fulfillMap = { fulfilled: '已发货', partial: '部分发货', null: '待发货' };
 const fulfillColorMap = { fulfilled: '#1890ff', partial: '#faad14', null: '#999' };
+
+// 商品明细子表格列配置
+const itemColumns: TableProps['columns'] = [
+  { title: '商品名称', dataIndex: 'title', key: 'title', ellipsis: true, width: 120, },
+  { title: 'SKU', dataIndex: 'sku', key: 'sku', width: 120 },
+  { title: '数量', dataIndex: 'quantity', key: 'quantity', width: 80 },
+  { title: '单价', key: 'price', width: 100 },
+  { title: '状态', key: 'product_exists', width: 80 },
+]
 </script>
 
 <template>
@@ -235,7 +216,6 @@ const fulfillColorMap = { fulfilled: '#1890ff', partial: '#faad14', null: '#999'
         </template>
 
         <template #bodyCell="{ record, text, column }">
-          <!-- ========================扩展开始========================= -->
           <!-- 订单号（加链接） -->
           <template v-if="column.key === 'order_number'">
             <a :href="record.order_status_url" target="_blank">#{{ text }}</a>
@@ -274,16 +254,9 @@ const fulfillColorMap = { fulfilled: '#1890ff', partial: '#faad14', null: '#999'
             <span v-else>--</span>
           </template>
 
-          <!-- 商品明细（循环 + 自定义标签） -->
-          <template v-else-if="column.key === 'items'">
-            <div v-for="(item, idx) in (record.line_items || [])" :key="idx" 
-                style="border-bottom: 1px solid #f0f0f0; padding: 2px 0;">
-              <span>{{ item.title }}</span>
-              <span v-if="!item.product_exists" style="color: orange; margin-left: 8px; font-size: 12px;">
-                自定义
-              </span>
-              <span style="margin-left: 8px; color: #888;">x{{ item.quantity }}</span>
-            </div>
+          <!-- 商品数 -->
+          <template v-else-if="column.key === 'item_count'">
+            {{ (record.line_items || []).length }}
           </template>
 
           <!-- 总数量 -->
@@ -347,6 +320,27 @@ const fulfillColorMap = { fulfilled: '#1890ff', partial: '#faad14', null: '#999'
           <template v-else-if="column.key === 'action'">
             <a :href="record.order_status_url" target="_blank">查看</a>
           </template>
+        </template>
+
+        <!-- 展开行 - 商品明细子表格 -->
+        <template #expandedRowRender="{ record }">
+          <a-table
+            :columns="itemColumns"
+            :data-source="record.line_items || []"
+            :pagination="false"
+            size="small"
+          >
+            <template #bodyCell="{ record, text, column }">
+              <!-- 单价 -->
+              <template v-if="column.key === 'price'">
+                {{ record.price_set?.shop_money?.currency || 'USD' }} {{ record.price_set?.shop_money?.amount || record.price || '-' }}
+              </template>
+              <!-- 状态 -->
+              <template v-else-if="column.key === 'product_exists'">
+                <a-tag :color="text ? 'green' : 'orange'">{{ text ? '正常' : '自定义' }}</a-tag>
+              </template>
+            </template>
+          </a-table>
         </template>
       </a-table>
     </div>
