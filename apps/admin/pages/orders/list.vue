@@ -1,22 +1,11 @@
 <script setup lang="ts">
-import { ReloadOutlined, ExportOutlined, EyeOutlined, RocketOutlined } from '@antdv-next/icons'
+import { ReloadOutlined, ExportOutlined } from '@antdv-next/icons'
 import type { TableProps } from 'antdv-next'
-import { usePagination, useRequest } from 'alova/client'
+import { useRequest } from 'alova/client'
 import { useAccess } from '@/composables/access'
 import { useApp } from '@/composables/app'
-import {
-  exportOrdersMethod,
-  getOrderListMethod,
-  getOrderSourcesMethod,
-  shipOrderMethod,
-} from '@apps/admin/api/system/order'
-import {
-  ORDER_STATUS,
-  ORDER_STATUS_COLORS,
-  ORDER_STATUS_LABELS,
-  type Order,
-  type OrderStatus,
-} from '@apps/admin/types/order'
+import { getShopifyRemoteOrdersMethod } from '@apps/admin/api/system/order'
+import { type ShopifyRemoteOrder, type ShopifyRemoteOrdersResponse } from '@apps/admin/types/order'
 
 defineOptions({ name: 'AdminOrdersListPage' })
 
@@ -26,105 +15,40 @@ definePage({
   },
 })
 
-const { message, modal } = useApp()
+const { message } = useApp()
 const { hasAccess } = useAccess()
 
-const searchForm = reactive<{
-  keyword: string
-  status: OrderStatus | ''
-  source: string
-}>({
-  keyword: '',
-  status: '',
-  source: '',
+const SHOPIFY_REMOTE_SHOP = 'awei6-15.myshopify.com'
+const {
+  loading: remoteLoading,
+  data: remoteData,
+  send: fetchRemote,
+} = useRequest((shop: string) => getShopifyRemoteOrdersMethod(shop), {
+  immediate: false,
 })
 
-const { data: sourcesData } = useRequest(() => getOrderSourcesMethod(), {
-  immediate: true,
-})
+if (SHOPIFY_REMOTE_SHOP) {
+  fetchRemote(SHOPIFY_REMOTE_SHOP)
+}
 
-const { loading, data, total, pageSize, page, send, refresh } = usePagination(
-  (p, size) =>
-    getOrderListMethod({
-      page: p,
-      pageSize: size,
-      keyword: searchForm.keyword || undefined,
-      status: searchForm.status || undefined,
-      source: searchForm.source || undefined,
-    }),
-  {
-    total: response => response.data?.total ?? 0,
-    data: response => response.data?.list ?? [],
-    initialPage: 1,
-    initialPageSize: 10,
-  },
+const remoteOrders = computed<ShopifyRemoteOrder[]>(
+  () => (remoteData.value as ShopifyRemoteOrdersResponse | undefined)?.data ?? [],
 )
 
-const handleSearch = () => {
-  page.value = 1
-  send()
+const getRemoteAmount = (order: ShopifyRemoteOrder) => {
+  const amount = order.total_price_set?.shop_money?.amount ?? '0'
+  const currency = order.total_price_set?.shop_money?.currency_code ?? ''
+  return { amount, currency }
 }
 
-const handleReset = () => {
-  searchForm.keyword = ''
-  searchForm.status = ''
-  searchForm.source = ''
-  page.value = 1
-  send()
+const getRemoteLineSummary = (order: ShopifyRemoteOrder) =>
+  (order.line_items ?? [])
+    .map(item => `${item.title || item.name} × ${item.quantity}`)
+    .join('；')
+
+const handleRefresh = () => {
+  fetchRemote(SHOPIFY_REMOTE_SHOP)
 }
-
-const router = useRouter()
-const goDetail = (record: Order) => {
-  router.push(`/admin/orders/detail?id=${record.id}`)
-}
-
-const { send: sendShip, loading: shipLoading } = useRequest(
-  (id: string, trackingNumber: string, trackingCompany: string) =>
-    shipOrderMethod(id, trackingNumber, trackingCompany),
-  { immediate: false },
-)
-
-const shippingId = shallowRef<string>()
-const handleShip = async (record: Order) => {
-  shippingId.value = record.id
-  try {
-    const res = await sendShip(record.id, '', '')
-    if (res?.data) {
-      message.success(`订单 ${record.orderNo} 已标记为已发货`)
-      refresh()
-    }
-  } finally {
-    shippingId.value = undefined
-  }
-}
-
-const { send: sendExport, loading: exportLoading } = useRequest(
-  () =>
-    exportOrdersMethod({
-      keyword: searchForm.keyword || undefined,
-      status: searchForm.status || undefined,
-      source: searchForm.source || undefined,
-    }),
-  { immediate: false },
-)
-
-const handleExport = async () => {
-  const res = await sendExport()
-  if (res?.data) {
-    message.success(`成功导出 ${res.data.total} 条订单`)
-  }
-}
-
-const statusOptions: { label: string; value: OrderStatus }[] = [
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.PENDING_PAYMENT], value: ORDER_STATUS.PENDING_PAYMENT },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.PENDING_AUDIT], value: ORDER_STATUS.PENDING_AUDIT },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.PENDING_PICKING], value: ORDER_STATUS.PENDING_PICKING },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.PENDING_PACKING], value: ORDER_STATUS.PENDING_PACKING },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.PENDING_SHIP], value: ORDER_STATUS.PENDING_SHIP },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.SHIPPED], value: ORDER_STATUS.SHIPPED },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.COMPLETED], value: ORDER_STATUS.COMPLETED },
-  { label: ORDER_STATUS_LABELS[ORDER_STATUS.CANCELLED], value: ORDER_STATUS.CANCELLED },
-]
 
 function formatDate(dateStr?: string) {
   if (!dateStr) return '-'
@@ -132,104 +56,95 @@ function formatDate(dateStr?: string) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-const confirmShip = (record: Order) => {
-  modal.confirm({
-    title: '确认发货',
-    content: `确定要将订单 ${record.orderNo} 标记为已发货吗？`,
-    okText: '确认',
-    cancelText: '取消',
-    onOk: async () => {
-      await handleShip(record)
-    },
-  })
+interface OrderRow {
+  __key: string
+  orderNo: string
+  customerName: string
+  customerSub?: string
+  totalQuantity?: number
+  amountText: string
+  currency?: string
+  sourceLabel: string
+  statusLabel: string
+  statusColor: string
+  statusSubLabel?: string
+  statusSubColor?: string
+  productSummary?: string
+  createdAt?: string
 }
 
+const orderRows = computed<OrderRow[]>(() => {
+  return remoteOrders.value.map(order => {
+    const { amount, currency } = getRemoteAmount(order)
+    const customerName = order.customer?.first_name
+      ? order.customer.last_name
+        ? `${order.customer.first_name} ${order.customer.last_name}`
+        : order.customer.first_name
+      : order.email ?? '-'
+    return {
+      __key: `remote-${order.id}`,
+      orderNo: order.name,
+      customerName,
+      customerSub: order.email ?? undefined,
+      totalQuantity: order.line_items?.reduce((sum, i) => sum + i.quantity, 0),
+      amountText: `${currency} ${Number(amount).toFixed(2)}`,
+      currency,
+      sourceLabel: 'Shopify',
+      statusLabel: order.financial_status ?? '-',
+      statusColor: order.financial_status === 'paid' ? 'green' : order.financial_status === 'pending' ? 'orange' : 'default',
+      statusSubLabel: order.fulfillment_status
+        ? order.fulfillment_status === 'unfulfilled'
+          ? '未发货'
+          : order.fulfillment_status === 'partial'
+          ? '部分发货'
+          : order.fulfillment_status === 'fulfilled'
+          ? '已发货'
+          : order.fulfillment_status
+        : '-',
+      statusSubColor: order.fulfillment_status === 'unfulfilled' ? 'orange' : order.fulfillment_status === 'fulfilled' ? 'green' : 'default',
+      productSummary: getRemoteLineSummary(order),
+      createdAt: order.created_at,
+    }
+  })
+})
+
 const columns: TableProps['columns'] = [
-  { title: '订单号', dataIndex: 'orderNo', width: 180, fixed: 'left' },
-  { title: '客户', dataIndex: 'customer.name', width: 140 },
-  { title: '商品数量', dataIndex: 'totalQuantity', width: 100, align: 'center' },
-  { title: '金额', dataIndex: 'totalAmount', width: 120, align: 'right' },
-  { title: '来源', dataIndex: 'source', width: 120 },
-  { title: '状态', dataIndex: 'status', width: 110 },
-  { title: '创建时间', dataIndex: 'createdAt', width: 170 },
-  { title: '物流单号', dataIndex: 'trackingNumber', width: 150 },
   {
-    title: '操作',
-    key: 'action',
+    title: '订单号',
+    dataIndex: 'orderNo',
     width: 180,
-    fixed: 'right',
-    align: 'center',
+    fixed: 'left',
   },
+  { title: '客户', dataIndex: 'customerName', width: 160 },
+  {
+    title: '商品',
+    dataIndex: 'productSummary',
+    width: 260,
+  },
+  { title: '商品数量', dataIndex: 'totalQuantity', width: 100, align: 'center' },
+  { title: '金额', dataIndex: 'amountText', width: 130, align: 'right' },
+  { title: '来源', dataIndex: 'sourceLabel', width: 130 },
+  { title: '状态', dataIndex: 'statusLabel', width: 130 },
+  { title: '创建时间', dataIndex: 'createdAt', width: 170 },
 ]
 </script>
 
 <template>
   <page-container>
-    <div class="bg-container mx-4 rounded px-4 py-4">
-      <a-form layout="inline" name="searchForm" @submit="handleSearch">
-        <search-form-grid :item-col-props="{ xs: 24, md: 24, sm: 24, lg: 12, xl: 8 }">
-          <search-form-grid-item>
-            <a-form-item label="关键字" name="keyword">
-              <a-input
-                v-model:value="searchForm.keyword"
-                placeholder="订单号 / 客户名称 / 电话"
-                allow-clear
-              />
-            </a-form-item>
-          </search-form-grid-item>
-          <search-form-grid-item>
-            <a-form-item label="状态" name="status">
-              <a-select
-                v-model:value="searchForm.status"
-                :options="statusOptions"
-                placeholder="请选择"
-                allow-clear
-              />
-            </a-form-item>
-          </search-form-grid-item>
-          <search-form-grid-item>
-            <a-form-item label="来源" name="source">
-              <a-select
-                v-model:value="searchForm.source"
-                :options="(sourcesData?.data ?? []).map(s => ({ label: s.label, value: s.key }))"
-                placeholder="请选择"
-                allow-clear
-              />
-            </a-form-item>
-          </search-form-grid-item>
-
-          <template #actions>
-            <a-button @click="handleReset">重置</a-button>
-            <a-button html-type="submit" type="primary">搜索</a-button>
-          </template>
-        </search-form-grid>
-      </a-form>
-    </div>
-
     <div class="bg-container mx-4 mt-4 rounded px-4 pb-4">
       <a-table
         :columns="columns"
-        :loading="loading"
-        :data-source="data ?? []"
-        :scroll="{ x: 1200, y: 500 }"
-        :pagination="{ total, pageSize, current: page }"
+        :loading="remoteLoading"
+        :data-source="orderRows"
+        :scroll="{ x: 1500, y: 500 }"
+        :pagination="{ total: orderRows.length, pageSize: 20, current: 1 }"
+        row-key="__key"
       >
         <template #title>
           <div class="flex justify-between items-center">
             <span class="text-lg font-bold">订单列表</span>
             <div class="flex items-center gap-2">
-              <a-button
-                v-if="hasAccess('order:export')"
-                type="primary"
-                size="small"
-                :loading="exportLoading"
-                @click="handleExport"
-              >
-                <template #icon><ExportOutlined /></template>
-                导出
-              </a-button>
-              <a-divider vertical />
-              <a-button type="text" size="small" :loading="loading" @click="() => refresh()">
+              <a-button type="text" size="small" :loading="remoteLoading" @click="handleRefresh">
                 <template #icon><ReloadOutlined /></template>
               </a-button>
             </div>
@@ -237,43 +152,37 @@ const columns: TableProps['columns'] = [
         </template>
 
         <template #bodyCell="{ record, column }">
-          <template v-if="column.dataIndex === 'customer.name'">
+          <template v-if="column.dataIndex === 'customerName'">
             <div>
-              <div>{{ (record as Order).customer.name }}</div>
-              <div class="text-xs text-gray-400">{{ (record as Order).customer.phone }}</div>
+              <div>{{ (record as OrderRow).customerName }}</div>
+              <div class="text-xs text-text-secondary">
+                {{ (record as OrderRow).customerSub ?? '-' }}
+              </div>
             </div>
           </template>
-          <template v-else-if="column.dataIndex === 'totalAmount'">
-            <span class="font-medium">¥ {{ (record as Order).totalAmount.toFixed(2) }}</span>
+          <template v-else-if="column.dataIndex === 'productSummary'">
+            <span class="text-xs text-text-secondary">
+              {{ (record as OrderRow).productSummary ?? '-' }}
+            </span>
           </template>
-          <template v-else-if="column.dataIndex === 'status'">
-            <a-tag :color="ORDER_STATUS_COLORS[(record as Order).status]">
-              {{ ORDER_STATUS_LABELS[(record as Order).status] }}
-            </a-tag>
+          <template v-else-if="column.dataIndex === 'amountText'">
+            <span class="font-medium">{{ (record as OrderRow).amountText }}</span>
+          </template>
+          <template v-else-if="column.dataIndex === 'statusLabel'">
+            <a-space :size="4" wrap>
+              <a-tag :color="(record as OrderRow).statusColor">
+                {{ (record as OrderRow).statusLabel }}
+              </a-tag>
+              <a-tag
+                v-if="(record as OrderRow).statusSubLabel"
+                :color="(record as OrderRow).statusSubColor"
+              >
+                {{ (record as OrderRow).statusSubLabel }}
+              </a-tag>
+            </a-space>
           </template>
           <template v-else-if="column.dataIndex === 'createdAt'">
-            {{ formatDate((record as Order).createdAt) }}
-          </template>
-          <template v-else-if="column.dataIndex === 'trackingNumber'">
-            {{ (record as Order).trackingNumber ?? '-' }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <a-space>
-              <a-button type="link" size="small" @click="goDetail(record as Order)">
-                <template #icon><EyeOutlined /></template>
-                详情
-              </a-button>
-              <a-button
-                v-if="hasAccess('order:ship') && (record as Order).status === 'pending_ship'"
-                type="link"
-                size="small"
-                :loading="shipLoading"
-                @click="confirmShip(record as Order)"
-              >
-                <template #icon><RocketOutlined /></template>
-                发货
-              </a-button>
-            </a-space>
+            {{ formatDate((record as OrderRow).createdAt) }}
           </template>
         </template>
       </a-table>

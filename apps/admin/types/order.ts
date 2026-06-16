@@ -130,3 +130,79 @@ export interface FulfillmentStats {
     count: number
   }[]
 }
+
+export interface ShopifyMoney {
+  amount: string
+  currency_code: string
+}
+
+export interface ShopifyPriceSet {
+  shop_money: ShopifyMoney
+  presentment_money: ShopifyMoney
+}
+
+export interface ShopifyLineItem {
+  id: number
+  admin_graphql_api_id?: string
+  name: string
+  title: string
+  quantity: number
+  current_quantity?: number
+  fulfillable_quantity?: number
+  fulfillment_status?: string | null
+  price: string
+  price_set?: ShopifyPriceSet
+  sku?: string | null
+  product_id?: number | string | null
+  variant_id?: number | string | null
+  vendor?: string
+  taxable?: boolean
+  total_discount?: string
+}
+
+export interface ShopifyRemoteOrder {
+  id: string
+  name: string
+  shop: string
+  status?: string
+  financial_status?: string
+  fulfillment_status?: string | null
+  type?: string
+  email?: string | null
+  order_number?: number
+  customer?: {
+    first_name?: string
+    last_name?: string
+    email?: string
+  }
+  total_price_set?: ShopifyPriceSet
+  subtotal_price_set?: ShopifyPriceSet
+  shipping_price_set?: ShopifyPriceSet
+  total_tax_set?: ShopifyPriceSet
+  total_refunded_set?: ShopifyPriceSet | null
+  refunded?: boolean
+  payment_gateway_names?: string[]
+  line_items?: ShopifyLineItem[]
+  shipping_address?: unknown
+  billing_address?: unknown
+  created_at: string
+  updated_at?: string
+  db_created_at?: string
+  db_updated_at?: string
+}
+
+export interface ShopifyRemoteOrdersPagination {
+  page: number
+  page_size: number
+  total: number
+  total_pages: number
+  has_next: boolean
+  has_prev: boolean
+}
+
+export interface ShopifyRemoteOrdersResponse {
+  success: boolean
+  shop: string
+  data: ShopifyRemoteOrder[]
+  pagination: ShopifyRemoteOrdersPagination
+}

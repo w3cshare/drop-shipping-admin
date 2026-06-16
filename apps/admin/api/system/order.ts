@@ -1,5 +1,11 @@
 import { http } from '@/utils/request'
-import type { FulfillmentStats, Order, OrderListQuery, OrderStatus } from '@apps/admin/types/order'
+import type {
+  FulfillmentStats,
+  Order,
+  OrderListQuery,
+  OrderStatus,
+  ShopifyRemoteOrdersResponse,
+} from '@apps/admin/types/order'
 
 export function getOrderListMethod(params: OrderListQuery) {
   return http.Post<RL<Order>>('/admin/orders/list', params)
@@ -50,4 +56,11 @@ export function getWarehouseStatusMethod() {
       }[]
     >
   >('/admin/fulfillment/warehouse-status')
+}
+
+export function getShopifyRemoteOrdersMethod(shop: string) {
+  return http.Get<R<ShopifyRemoteOrdersResponse>>(
+    `/admin/orders?shop=${encodeURIComponent(shop)}`,
+    { mock: false },
+  )
 }

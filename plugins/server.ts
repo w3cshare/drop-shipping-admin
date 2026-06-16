@@ -4,6 +4,12 @@ export function loadSever(_mode: string, _baseUrl: string) {
   // 代理模式处理
   return {
     port: 6800,
-    proxy: {},
+    proxy: {
+      '/api/admin/': {
+        target: 'https://auth2.s7.tunnelfrp.com',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   } as NonNullable<UserConfig['server']>
 }
