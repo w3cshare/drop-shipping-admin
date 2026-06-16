@@ -153,7 +153,7 @@ const sysMenuSeeds: SysMenu[] = [
   createMenuSeed({
     id: 'fulfillment-dir',
     code: 'admin:fulfillment',
-    sort: 3,
+    sort: 4,
     title: '履约管理',
     menuType: MENU_TYPE.DIR,
     path: '/admin/fulfillment',
@@ -176,7 +176,7 @@ const sysMenuSeeds: SysMenu[] = [
   createMenuSeed({
     id: 'shopify-dir',
     code: 'admin:shopify',
-    sort: 4,
+    sort: 5,
     title: 'Shopify 管理',
     menuType: MENU_TYPE.DIR,
     path: '/admin/shopify',
@@ -288,12 +288,34 @@ const sysMenuSeeds: SysMenu[] = [
     path: null,
     name: 'AdminShopifyInventorySync',
   }),
+  // 产品管理
+  createMenuSeed({
+    id: 'products-dir',
+    code: 'admin:products',
+    sort: 3,
+    title: '产品管理',
+    menuType: MENU_TYPE.DIR,
+    path: '/admin/products',
+    icon: 'ShopOutlined',
+    name: 'AdminProducts',
+  }),
+  createMenuSeed({
+    id: 'products-list',
+    code: 'admin:products:list',
+    parentId: 'products-dir',
+    parentPath: '/admin/products',
+    sort: 1,
+    title: '产品列表',
+    menuType: MENU_TYPE.MENU,
+    path: '/admin/products/list',
+    name: 'AdminProductsList',
+  }),
 
   // 系统管理
   createMenuSeed({
     id: '4',
     code: 'admin:system',
-    sort: 5,
+    sort: 6,
     title: '系统管理',
     menuType: MENU_TYPE.DIR,
     path: null,
